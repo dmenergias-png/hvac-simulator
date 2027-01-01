@@ -5,6 +5,7 @@ oficios.js   trabalhos manuais (porcas, nível, furo, dreno, ligação elétrica
 sim.js       motor: refrigerantes, circuito frigorífico, avarias, leituras
 dados.js     textos, preços, peças, ferramentas, dicas, clientes
 cena.js      cena 3D modelada por código (three.js 0.170)
+marca.js     autocolante da DM Energia nas máquinas
 som.js       sons gerados pelo navegador
 ferramentas/robos.js  técnico automático: "node ferramentas/robos.js" testa todas as avarias
 ferramentas/sonda.js  mostra as leituras de cada avaria

@@ -1,5 +1,6 @@
 // HVAC Simulator — cena 3D (casa, unidades, ferramentas). Tudo modelado por código.
 import * as T from 'three';
+import { desenharAutocolante } from './marca.js';
 
 const V = (x, y, z) => new T.Vector3(x, y, z);
 function tela(w, h, f, rx = 1, ry = 1) {
@@ -72,6 +73,8 @@ export function criarCena(canvas) {
   const mat = { branco: M('#f4f5f3', .34), branco2: M('#e4e7e6', .45), cobre: M('#c9713d', .28, 1), latao: M('#c9a34a', .3, 1), isol: M('#f1f1ec', .85), preto: M('#17191c', .45), cinza: M('#8b9297', .5, .5), inox: M('#c9ced2', .28, .9), escuro: M('#22282c', .8), borr: M('#2a2d30', .9), azul: M('#1463c9', .45), verm: M('#d3281f', .45), amar: M('#f2b90c', .45), verde: M('#2c8a4b', .5), vidro: new T.MeshPhysicalMaterial({ color: '#cfe6ee', roughness: .05, metalness: 0, transparent: true, opacity: .22 }), gelo: M('#f3fbff', .55, 0, { transparent: true, opacity: 0 }) };
   const alh = M('#ffffff', .4, .55, { map: texAlhetas('#b9c3c8') }), alhE = M('#ffffff', .45, .5, { map: texAlhetas('#9db4bd') });
 
+  const cvAuto = document.createElement('canvas'), tAuto = new T.CanvasTexture(cvAuto); tAuto.colorSpace = T.SRGBColorSpace; tAuto.anisotropy = 16; desenharAutocolante(cvAuto, () => tAuto.needsUpdate = true);
+  const mAuto = new T.MeshStandardMaterial({ map: tAuto, transparent: true, roughness: .3, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }), autocolante = w => { const m = new T.Mesh(new T.PlaneGeometry(w, w / 2), mAuto); m.receiveShadow = true; return m; };
   const ancoras = {}; const anc = (nome, pai, x, y, z) => { const o = new T.Object3D(); por(o, x, y, z, pai); ancoras[nome] = o; return o; };
   const term = (o, k) => { o.traverse(m => { if (m.isMesh) m.userData.term = k; }); return o; };
   const sombra = (o, c = true, r = true) => { o.traverse(m => { if (m.isMesh && !m.material.transparent) { m.castShadow = c; m.receiveShadow = r; } }); return o; };
@@ -159,10 +162,10 @@ export function criarCena(canvas) {
     I.filtros = new T.Group(); const rede = new T.MeshStandardMaterial({ map: texRede(), transparent: true, roughness: .8, side: 2 }); I.po = new T.MeshStandardMaterial({ map: texPo(31), transparent: true, opacity: 0, roughness: 1, side: 2 });
     for (const s of [-1, 1]) { const f = new T.Group(); por(new T.Mesh(new T.PlaneGeometry(.3, .19), rede), 0, 0, 0, f); por(new T.Mesh(new T.PlaneGeometry(.3, .19), I.po), 0, 0, .0015, f); for (const [w, h, x, y] of [[.31, .008, 0, .096], [.31, .008, 0, -.096], [.008, .2, .152, 0], [.008, .2, -.152, 0], [.31, .004, 0, 0]]) por(box(w, h, .006, mat.branco2), x, y, 0, f); por(rbox(.05, .014, .012, .003, mat.azul), 0, -.1, .006, f); f.position.set(-.075 + s * .158, .04, .165); I.filtros.add(f); } int.add(I.filtros);
     I.painel = new T.Group(); const sp = new T.Shape(); sp.moveTo(0, 0); sp.quadraticCurveTo(.014, -.02, .013, -.1); sp.quadraticCurveTo(.012, -.19, -.002, -.212); sp.lineTo(-.008, -.212); sp.lineTo(-.006, 0); const gp = new T.ExtrudeGeometry(sp, { depth: .806, bevelEnabled: true, bevelSize: .002, bevelThickness: .002, bevelSegments: 2 }); gp.rotateY(-Math.PI / 2); gp.translate(.403, 0, 0); I.painel.add(new T.Mesh(gp, mat.branco));
-    I.logo = por(new T.Mesh(new T.PlaneGeometry(.12, .03), new T.MeshBasicMaterial({ transparent: true })), -.3, -.18, .0135, I.painel); por(I.painel, 0, .142, .205, int);
+    I.logo = por(new T.Mesh(new T.PlaneGeometry(.12, .03), new T.MeshBasicMaterial({ transparent: true })), -.3, -.18, .0135, I.painel); por(autocolante(.15), .29, -.085, .0165, I.painel); por(I.painel, 0, .142, .205, int);
     I.disp = por(new T.Mesh(new T.PlaneGeometry(.06, .03), new T.MeshBasicMaterial({ transparent: true })), .32, -.085, .2086, int);
     I.nc = null; sombra(int, true, true);
-    anc('painel', int, 0, .03, .225); anc('filtros', int, -.24, .045, .185); anc('batInt', int, .02, .06, .175); anc('display', int, .32, -.085, .22); anc('fus', int, .29, .075, .17); anc('saidaInt', int, .375, .06, .17); anc('com', int, .345, -.045, .17); anc('sAmb', int, .225, .105, .17); anc('sBat', int, .225, .0, .16); anc('mInt', int, .25, -.1, .15); anc('porcaInt', int, .28, -.155, .04); anc('dreno', int, -.34, -.13, .14); anc('retorno', int, -.1, .17, .09); anc('insuf', int, -.15, -.15, .19); anc('batFuga', int, .245, .05, .16); anc('borne', int, .375, -.11, .15);
+    anc('painel', int, -.2, .03, .225); anc('filtros', int, -.24, .045, .185); anc('batInt', int, .02, .06, .175); anc('display', int, .32, -.085, .22); anc('fus', int, .29, .075, .17); anc('saidaInt', int, .375, .06, .17); anc('com', int, .345, -.045, .17); anc('sAmb', int, .225, .105, .17); anc('sBat', int, .225, .0, .16); anc('mInt', int, .25, -.1, .15); anc('porcaInt', int, .28, -.155, .04); anc('dreno', int, -.34, -.13, .14); anc('retorno', int, -.1, .17, .09); anc('insuf', int, -.15, -.15, .19); anc('batFuga', int, .245, .05, .16); anc('borne', int, .375, -.11, .15);
   }
 
   // ---------- unidade exterior ----------
@@ -191,7 +194,7 @@ export function criarCena(canvas) {
     const pe = new T.Group(); por(box(.22, .012, .2, mat.cinza), 0, 0, 0, pe); const pl = por(box(.2, .004, .17, M('#fff', .5, .1, { map: texPlaca() })), 0, .01, 0, pe); pl; for (const [x, z, r] of [[-.05, -.03, .015], [-.015, -.03, .015], [-.05, .01, .015]]) por(cil(r, r, .04, mat.preto), x, .032, z, pe); por(box(.05, .03, .07, mat.inox), .055, .027, -.03, pe); por(rbox(.07, .02, .025, .003, M('#3b4247', .5)), .05, .022, .065, pe); for (let i = 0; i < 4; i++) por(cil(.004, .004, .005, mat.latao, 8), .026 + i * .016, .034, .065, pe); por(pe, .275, .385, .02, c);
     X.cap = cil(.022, .022, .085, mat.inox); por(X.cap, .195, .44, .085, c);
     // tampas
-    X.tampa = new T.Group(); por(rbox(.24, .505, .012, .004, mat.branco), .28, .288, .143, X.tampa); por(rbox(.012, .4, .29, .004, mat.branco), .4, .34, 0, X.tampa); por(new T.Mesh(new T.PlaneGeometry(.14, .035), new T.MeshBasicMaterial({ transparent: true })), .28, .48, .1505, X.tampa); X.logo = X.tampa.children.at(-1); por(new T.Mesh(new T.PlaneGeometry(.11, .11), new T.MeshBasicMaterial({ map: tela(128, 128, g => { g.fillStyle = '#eceeed'; g.fillRect(0, 0, 128, 128); g.fillStyle = '#39444c'; for (let i = 0; i < 9; i++) g.fillRect(10, 12 + i * 12, 50 + (i * 37) % 55, 4); }) })), .28, .16, .1505, X.tampa); c.add(X.tampa);
+    X.tampa = new T.Group(); por(rbox(.24, .505, .012, .004, mat.branco), .28, .288, .143, X.tampa); por(rbox(.012, .4, .29, .004, mat.branco), .4, .34, 0, X.tampa); por(new T.Mesh(new T.PlaneGeometry(.14, .035), new T.MeshBasicMaterial({ transparent: true })), .28, .48, .1505, X.tampa); X.logo = X.tampa.children.at(-1); por(new T.Mesh(new T.PlaneGeometry(.11, .11), new T.MeshBasicMaterial({ map: tela(128, 128, g => { g.fillStyle = '#eceeed'; g.fillRect(0, 0, 128, 128); g.fillStyle = '#39444c'; for (let i = 0; i < 9; i++) g.fillRect(10, 12 + i * 12, 50 + (i * 37) % 55, 4); }) })), .28, .16, .1505, X.tampa); por(autocolante(.2), .28, .335, .1508, X.tampa); c.add(X.tampa);
     X.topo = por(rbox(.815, .022, .305, .008, mat.branco), 0, .55, 0, c);
     // válvulas de serviço
     por(box(.008, .13, .2, mat.branco2), .4, .07, -.03, c);
@@ -199,7 +202,7 @@ export function criarCena(canvas) {
     valv(.1, -.06, .014); valv(.045, -.06, .011); const sv = cil(.006, .006, .025, mat.latao); sv.rotation.z = Math.PI / 2; por(sv, .465, .115, -.06, c);
     sombra(ext);
     const A = (n, x, y, z) => anc(n, c, x, y, z);
-    A('tampa', .28, .3, .16); A('valvGas', .44, .1, -.035); A('valvLiq', .44, .045, -.03); A('toma', .48, .115, -.06); A('comp', .255, .16, .11); A('compAmp', .255, .275, .06); A('cap', .195, .45, .115); A('placaExt', .235, .42, .02); A('alimExt', .345, .42, .1); A('mExt', -.125, .285, .17); A('v4', .312, .33, -.03); A('exp', .25, .2, -.07); A('porcaExt', .45, .07, -.05); A('desc', .265, .33, .01); A('cond', -.02, .5, .0); A('saida', .2, .09, -.08); A('batExt', -.41, .33, .05); A('ext', -.3, .62, .1); A('liq', .45, .03, -.1); A('gas', .46, .09, -.11);
+    A('tampa', .28, .428, .16); A('valvGas', .44, .1, -.035); A('valvLiq', .44, .045, -.03); A('toma', .48, .115, -.06); A('comp', .255, .16, .11); A('compAmp', .255, .275, .06); A('cap', .195, .45, .115); A('placaExt', .235, .42, .02); A('alimExt', .345, .42, .1); A('mExt', -.125, .285, .17); A('v4', .312, .33, -.03); A('exp', .25, .2, -.07); A('porcaExt', .45, .07, -.05); A('desc', .265, .33, .01); A('cond', -.02, .5, .0); A('saida', .2, .09, -.08); A('batExt', -.41, .33, .05); A('ext', -.3, .62, .1); A('liq', .45, .03, -.1); A('gas', .46, .09, -.11);
   }
 
   // ---------- ligações e equipamento de trabalho ----------
