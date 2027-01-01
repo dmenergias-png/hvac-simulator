@@ -1,4 +1,5 @@
 // HVAC Simulator — regras, interface e carreira.
+import { LOGO } from './marca.js';
 import * as S from './sim.js';
 import * as D from './dados.js';
 import { criarCena, ESTILOS, POS_INT, POS_EXT } from './cena.js';
@@ -34,6 +35,7 @@ async function ligarNuvem() {
 
 // ---------- folhas ----------
 let aoFechar = null;
+const CONVITE = `<a class="dm" href="https://dmenergia.pt/" target="_blank" rel="noopener"><img src="${LOGO}" alt="" width="44" height="41"><span>Precisa de um técnico a sério?<b>dmenergia.pt</b></span></a>`;
 function folha(t, html, o = {}) { $('ft').textContent = t; $('corpo').innerHTML = html; $('corpo').scrollTop = 0; $('fundo').hidden = false; $('fx').hidden = !!o.fixa; aoFechar = o.fechar || null; return $('corpo'); }
 function fechar() { $('fundo').hidden = true; const f = aoFechar; aoFechar = null; if (f) f(); }
 $('fx').onclick = () => fechar(); $('fundo').onclick = e => { if (e.target === $('fundo') && !$('fx').hidden) fechar(); };
@@ -84,7 +86,7 @@ function oficina() {
   const tb = { cham: 'Chamados', loja: 'Loja', emp: 'Empresa' }; $('tb').innerHTML = Object.entries(tb).map(([k, n]) => `<button data-a="${k}" class="${aba === k ? 'on' : ''}">${n}</button>`).join(''); $('tb').querySelectorAll('button').forEach(b => b.onclick = () => { som.toque(); aba = b.dataset.a; oficina(); });
   const c = $('ofc'); c.scrollTop = 0;
   if (aba === 'cham') {
-    c.innerHTML = G.cham.map(j => `<article class="ch"><h3>${j.tipo === 'inst' ? 'Instalação nova' : j.garantia !== undefined ? 'Garantia' : 'Reparação'} · ${esc(j.cli)}</h3><p>“${j.queixa}”</p><div class="ln"><span>${j.tipo === 'inst' ? `Mão de obra ${eur(j.mo)}, ${j.m} m de tubo` : j.garantia !== undefined ? `Sem pagamento. Responder até ao dia ${j.ate}` : 'Deslocação 35 € mais a reparação'}<br>${MOD[j.modelo] && j.tipo === 'rep' ? MOD[j.modelo].nome + ', ' : ''}prazo ${Math.floor(j.lim / 60)} h ${j.lim % 60 || ''}</span><button class="p" data-j="${j.id}">Aceitar</button></div></article>`).join('') + `<button class="g" id="fd" style="margin-top:16px">Encerrar o dia (custos fixos ${eur(DIF[G.dif].fixo)})</button>`;
+    c.innerHTML = G.cham.map(j => `<article class="ch"><h3>${j.tipo === 'inst' ? 'Instalação nova' : j.garantia !== undefined ? 'Garantia' : 'Reparação'} · ${esc(j.cli)}</h3><p>“${j.queixa}”</p><div class="ln"><span>${j.tipo === 'inst' ? `Mão de obra ${eur(j.mo)}, ${j.m} m de tubo` : j.garantia !== undefined ? `Sem pagamento. Responder até ao dia ${j.ate}` : 'Deslocação 35 € mais a reparação'}<br>${MOD[j.modelo] && j.tipo === 'rep' ? MOD[j.modelo].nome + ', ' : ''}prazo ${Math.floor(j.lim / 60)} h ${j.lim % 60 || ''}</span><button class="p" data-j="${j.id}">Aceitar</button></div></article>`).join('') + `<button class="g" id="fd" style="margin-top:16px">Encerrar o dia (custos fixos ${eur(DIF[G.dif].fixo)})</button>${CONVITE}`;
     c.querySelectorAll('[data-j]').forEach(b => b.onclick = () => aceitar(+b.dataset.j)); $('fd').onclick = fimDia;
   } else if (aba === 'loja') {
     const it = ([k, f]) => `<div class="it"><b>${f.nome}</b><small>${f.d}</small><button data-c="${k}" class="${G.ferr[k] ? '' : 'p'}" ${G.ferr[k] || G.din < f.preco ? 'disabled' : ''}>${G.ferr[k] ? 'Comprado' : eur(f.preco)}</button></div>`;
@@ -345,7 +347,7 @@ async function concluir() {
 }
 const fimTrabalho = (t, ok, v) => { G.hist.push({ d: G.dia, c: T.cli, t, ok, v: Math.round(v) }); if (G.hist.length > 40) G.hist.shift(); G.feitos++; if (ok) G.certos++; G.hora += T.rel + 30; T = null; C.termica(false); if (G.hora >= 1020) { G.cedo = 1; } gravar(); };
 function resultado(tit, ok, L, tot, extra, txt) {
-  som[ok ? 'certo' : 'errado'](); folha(tit, `<div class="cx ${ok ? 'b' : 'v'}"><span class="big">${eur(tot)}</span><p>${txt}</p></div><table>${L.filter(x => x[1]).map(([n, v]) => `<tr><td>${n}</td><td style="text-align:right;white-space:nowrap"><b>${v > 0 ? '+' : '−'}${eur(Math.abs(v))}</b></td></tr>`).join('')}</table>${extra}<button class="p g" id="ok" style="margin-top:14px">Voltar à oficina</button>`, { fixa: true }).querySelector('#ok').onclick = () => { fechar(); if (G.hora >= 1020) { G.cedo = 0; fimDia(); } else { if (G.cham.length < 2) novosChamados(); gravar(); oficina(); } };
+  som[ok ? 'certo' : 'errado'](); folha(tit, `<div class="cx ${ok ? 'b' : 'v'}"><span class="big">${eur(tot)}</span><p>${txt}</p></div><table>${L.filter(x => x[1]).map(([n, v]) => `<tr><td>${n}</td><td style="text-align:right;white-space:nowrap"><b>${v > 0 ? '+' : '−'}${eur(Math.abs(v))}</b></td></tr>`).join('')}</table>${extra}<button class="p g" id="ok" style="margin-top:14px">Voltar à oficina</button>${CONVITE}`, { fixa: true }).querySelector('#ok').onclick = () => { fechar(); if (G.hora >= 1020) { G.cedo = 0; fimDia(); } else { if (G.cham.length < 2) novosChamados(); gravar(); oficina(); } };
 }
 function comuns(L) { let r = 0; const at = T.rel - T.lim; if (T.vent) { L.push(['Coima por libertar gás', -150]); r -= .3; } if (at > 0) { L.push(['Desconto pelo atraso', -Math.min(60, Math.round(at / 3))]); r -= .12; } if (T.choques) r -= .1 * T.choques; return r; }
 function fechoRep(diag) {
