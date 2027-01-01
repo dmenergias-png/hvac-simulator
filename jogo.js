@@ -28,7 +28,7 @@ async function ligarNuvem() {
     const ref = db.doc(`data/users/${id}/carreira`), sn = await ref.get(); if (sn.metadata?.fromCache) return;
     const d = sn.exists ? sn.data() : null; nuvem = ref;
     const c = d && JSON.parse(d.json); // uma carreira acabada de abrir neste aparelho nunca apaga a que já estava guardada
-    if (c && ((c.feitos > 0 && !G?.feitos) || (d.t > (G?.t || 0) && !T))) { G = c; T = G.atual || null; fechar(); T ? entrar() : oficina(); } else if (G) gravar();
+    if (c && ((c.feitos > 0 && !G?.feitos && !G?.reinicio) || (d.t > (G?.t || 0) && !T))) { G = c; T = G.atual || null; fechar(); T ? entrar() : oficina(); } else if (G) gravar();
   } catch { }
 }
 
@@ -44,7 +44,7 @@ const escolha = (t, txt, ops) => new Promise(r => { const c = folha(t, `<p>${txt
 // ---------- carreira ----------
 function novoJogo() {
   const c = folha('Nova carreira', `<p>Você abre uma empresa de ar condicionado com uma carrinha, as ferramentas básicas e pouco dinheiro.</p><label for="nm"><b>Nome da empresa</b></label><input type="text" id="nm" maxlength="24" value="Brisa Fresca">${Object.entries(DIF).map(([k, d]) => `<label class="op"><input type="radio" name="df" id="df${k}" value="${k}" ${k === '1' ? 'checked' : ''}><span><b>${d.n}</b><small>${d.d}</small></span></label>`).join('')}<button class="p g" id="ok">Abrir a empresa</button>`, { fixa: !G });
-  c.querySelector('#ok').onclick = () => { const k = +c.querySelector('[name=df]:checked').value; G = { v: 1, nome: $('nm').value.trim() || 'Brisa Fresca', dif: k, din: DIF[k].din, rep: 2.5, dia: 1, hora: 540, ferr: {}, inst: [], hist: [], feitos: 0, certos: 0, cham: [], un: 'bar', som: true, seq: 0 }; T = null; novosChamados(); gravar(); fechar(); oficina(); };
+  c.querySelector('#ok').onclick = () => { const k = +c.querySelector('[name=df]:checked').value; G = { v: 1, nome: $('nm').value.trim() || 'Brisa Fresca', dif: k, din: DIF[k].din, rep: 2.5, dia: 1, hora: 540, ferr: {}, inst: [], hist: [], feitos: 0, certos: 0, cham: [], un: 'bar', som: G?.som ?? true, seq: 0, ...(G && { reinicio: 1 }) }; T = null; novosChamados(); gravar(); fechar(); oficina(); };
 }
 function sorteiaAv(calor, modelo, nivelMax) {
   const inv = MOD[modelo].inv, L = Object.entries(A).filter(([k, a]) => a.peso && (a.inv === undefined || a.inv === inv) && (!a.est || a.est === (calor ? 'calor' : 'frio')) && (nivelMax || !a.circ) && !(calor && ['excesso', 'ar', 'cond_sujo', 'motor_ext'].includes(k)) && !G.ult?.includes(k));
@@ -91,21 +91,32 @@ function oficina() {
     c.innerHTML = '<h3>Ferramentas de diagnóstico</h3>' + Object.entries(D.FERR).filter(([, f]) => f.preco).map(it).join('') + '<h3>Equipamento de circuito</h3>' + Object.entries(D.EQUIP).map(it).join('');
     c.querySelectorAll('[data-c]').forEach(b => b.onclick = () => { const k = b.dataset.c, f = D.FERR[k] || D.EQUIP[k]; if (G.ferr[k] || G.din < f.preco) return; G.din -= f.preco; G.ferr[k] = 1; som.moeda(); gravar(); oficina(); toast(f.nome + ' na carrinha.'); });
   } else {
-    c.innerHTML = `<h3>Resultados</h3><p>${G.feitos} trabalhos feitos, ${G.certos} bem resolvidos à primeira.</p>${G.hist.length ? `<table><tr><th>Dia</th><th>Trabalho</th><th>Saldo</th></tr>${G.hist.slice(-12).reverse().map(h => `<tr><td>${h.d}</td><td>${esc(h.c)}<br><span class="${h.ok ? 'bom' : 'mau'}">${h.t}</span></td><td>${eur(h.v)}</td></tr>`).join('')}</table>` : '<p class="mu">O histórico aparece depois do primeiro trabalho.</p>'}<h3>Opções</h3><div class="nb"><button id="un">Pressão em ${{ bar: 'bar', psi: 'PSI', kpa: 'kPa' }[G.un]}</button><button id="sm">Som ${G.som ? 'ligado' : 'desligado'}</button></div><div class="nb"><button id="aj">Como se joga</button><button id="nv">Nova carreira</button></div><p class="mu">Os aparelhos, marcas e códigos de erro deste jogo são inventados. Serve para treinar o raciocínio e não substitui a formação nem o manual do fabricante. Mexer em gás refrigerante exige certificação.</p>`;
-    $('un').onclick = () => { G.un = { bar: 'psi', psi: 'kpa', kpa: 'bar' }[G.un]; gravar(); oficina(); }; $('sm').onclick = () => { G.som = !G.som; ligarSom(G.som); gravar(); oficina(); }; $('aj').onclick = ajuda; $('nv').onclick = async () => { if (await escolha('Nova carreira', 'A carreira atual é apagada quando abrir a nova empresa.', [['Continuar', 'r'], ['Cancelar']]) === 0) novoJogo(); };
+    c.innerHTML = `<h3>Resultados</h3><p>${G.feitos} trabalhos feitos, ${G.certos} bem resolvidos à primeira.</p>${G.hist.length ? `<table><tr><th>Dia</th><th>Trabalho</th><th>Saldo</th></tr>${G.hist.slice(-12).reverse().map(h => `<tr><td>${h.d}</td><td>${esc(h.c)}<br><span class="${h.ok ? 'bom' : 'mau'}">${h.t}</span></td><td>${eur(h.v)}</td></tr>`).join('')}</table>` : '<p class="mu">O histórico aparece depois do primeiro trabalho.</p>'}<h3>Opções</h3><div class="nb"><button id="un">Pressão em ${{ bar: 'bar', psi: 'PSI', kpa: 'kPa' }[G.un]}</button><button id="sm">Som ${G.som ? 'ligado' : 'desligado'}</button></div><div class="nb"><button id="aj">Como se joga</button><button id="nv">Reiniciar o jogo todo</button></div><p class="mu">Os aparelhos, marcas e códigos de erro deste jogo são inventados. Serve para treinar o raciocínio e não substitui a formação nem o manual do fabricante. Mexer em gás refrigerante exige certificação.</p>`;
+    $('un').onclick = () => { G.un = { bar: 'psi', psi: 'kpa', kpa: 'bar' }[G.un]; gravar(); oficina(); }; $('sm').onclick = () => { G.som = !G.som; ligarSom(G.som); gravar(); oficina(); }; $('aj').onclick = ajuda; $('nv').onclick = reiniciarTudo;
   }
 }
 function ajuda() { folha('Como se joga', `<p><b>Ver.</b> Arraste para rodar e use dois dedos para aproximar. Os botões de cima levam à sala, às unidades e ao quadro elétrico.</p><p><b>Medir.</b> Escolha uma ferramenta em baixo. Os pontos amarelos mostram onde a pode usar. Os pontos lá dentro só aparecem com o painel ou a tampa abertos.</p><p><b>Pensar.</b> O jogo não diz qual é a avaria. Compare as leituras com o manual do aparelho. Trocar peças ao acaso sai do seu bolso.</p><p><b>Reparar.</b> Desligue o disjuntor antes de mexer. Em “Circuito” recolhe gás, ensaia com nitrogênio, faz vácuo e carrega.</p><p><b>Concluir.</b> Deixe o aparelho a trabalhar, indique a causa e receba. O que ficar mal feito volta em garantia.</p>`); }
 const TUDO = { int: 1, ext: 1, tubos: 1, dreno: 1, cabo: 1, furo: 1, suporte: 1 }; let EQ0 = null;
 
 // ---------- entrar no trabalho ----------
-function aceitar(id) {
-  const j = G.cham.find(c => c.id === id); if (!j) return; G.cham = G.cham.filter(c => c !== j); som.toque();
+function aceitar(id) { const j = G.cham.find(c => c.id === id); if (!j) return; G.cham = G.cham.filter(c => c !== j); som.toque(); iniciar(j); }
+async function recomecar() {
+  if (await escolha('Recomeçar este cliente?', `Volta ao início do trabalho de ${esc(T.cli)}, com o mesmo problema. As medições, o tempo e os gastos deste trabalho são apagados. O resto da carreira fica igual.`, [['Recomeçar', 'r'], ['Cancelar']]) !== 0) return;
+  if (T.ini) { const ini = T.ini; T = JSON.parse(ini); T.ini = ini; ferr = 'mao'; gravar(); entrar(); }
+  else { for (const k of ['esc', 'cand', 'mauInt', 'mauExt', 'sub', 'sobre', 'torto', 'furoMau', 'fino', 'disjMau', 'vent', 'recolhido', 'vacT']) delete T[k]; if (T.p) { T.p = {}; T.extraG = 0; T.xi = POS_INT[1]; T.xe = POS_EXT[0]; } iniciar(T); } // trabalhos começados antes desta opção
+  toast('Trabalho recomeçado do zero.');
+}
+async function reiniciarTudo() { if (await escolha('Reiniciar o jogo todo?', `A carreira da ${esc(G.nome)} acaba quando abrir a nova empresa: dinheiro, ferramentas, reputação e histórico voltam ao início. Não dá para desfazer.`, [['Reiniciar', 'r'], ['Cancelar']]) === 0) novoJogo(); }
+function menu() {
+  const c = folha('Menu', `<div class="it"><b>Recomeçar este cliente</b><small>O mesmo chamado, do zero.</small><button id="m1">Recomeçar</button></div><div class="it"><b>Reiniciar o jogo todo</b><small>Apaga a carreira e abre uma empresa nova.</small><button id="m2">Reiniciar</button></div><div class="it"><b>Chamado e caderno</b><small>A queixa do cliente e as suas medições.</small><button id="m3">Abrir</button></div><div class="it"><b>Som</b><small>${G.som ? 'Ligado' : 'Desligado'}</small><button id="m4">${G.som ? 'Desligar' : 'Ligar'}</button></div><div class="it"><b>Como se joga</b><small>As regras em poucas linhas.</small><button id="m5">Abrir</button></div>`);
+  c.querySelector('#m1').onclick = recomecar; c.querySelector('#m2').onclick = reiniciarTudo; c.querySelector('#m3').onclick = chamado; c.querySelector('#m4').onclick = () => { G.som = !G.som; ligarSom(G.som); gravar(); menu(); }; c.querySelector('#m5').onclick = ajuda;
+}
+function iniciar(j) {
   T = Object.assign(j, { rel: 0, gasto: 0, log: [], pi: false, pe: false, mano: false, pin: {}, trocas: [], dica: 0, feitas: [], choques: 0, alug: {} });
   const eq = S.novoEq(j.modelo, { tInt: j.tI, tExt: j.tE, modo: j.modo });
   if (j.tipo === 'rep') { for (const a of j.avs) S.aplicarAvaria(eq, a); S.esperar(eq, 14); T.vis = { ...TUDO }; if (j.garantia !== undefined) G.inst.forEach(i => { if (i.id === j.garantia) i.aberto = false; }); }
   else { Object.assign(eq, { valv: false, disj: false, nc: 1, hum: .5, q: 0 }); T.vis = {}; }
-  T.eq = eq; ferr = 'mao'; gravar(); entrar();
+  T.eq = eq; delete T.ini; T.ini = JSON.stringify(T); ferr = 'mao'; gravar(); entrar();
   folha(j.cli, `<p class="mu">${j.rua}</p><p>“${j.queixa}”</p>${j.tipo === 'inst' ? `<div class="cx">${j.sala.area} m², ${j.sala.sol ? 'com muito sol' : 'com pouca exposição solar'}, normalmente ${j.sala.pes} ${j.sala.pes > 1 ? 'pessoas' : 'pessoa'}. Distância entre unidades: ${j.m} m de tubo.</div><p>Siga as etapas. Pode saltar o ensaio ou o vácuo, mas o cliente vai dar por isso.</p>` : `<div class="cx">${MOD[j.modelo].nome}, de ${MOD[j.modelo].ano}. Hoje pedem ${j.modo === 'calor' ? 'aquecimento' : 'frio'}: na rua estão ${Math.round(j.tE)} °C.</div>`}<button class="p g" id="ok">Começar</button>`).querySelector('#ok').onclick = fechar;
 }
 function entrar() {
@@ -130,7 +141,7 @@ const anotar = (n, v) => { T.log.push([Math.round(T.rel), n, v]); if (T.log.leng
 // ---------- interface de trabalho ----------
 function hud() {
   if (!T) return; const r = T.lim - T.rel, e = T.eq;
-  $('topo').innerHTML = `<div role="button" tabindex="0" id="tc"><b>${esc(T.cli)}</b><small class="${r < 0 ? 'tarde' : ''}">${hm(G.hora + T.rel)} · ${r < 0 ? 'atrasado ' + Math.round(-r) : 'faltam ' + Math.round(r)} min</small></div><button id="tr" ${!T.vis.int ? 'disabled' : ''}>Comando</button><button id="tw">+5 min</button>`;
+  $('topo').innerHTML = `<div role="button" tabindex="0" id="tc"><b>${esc(T.cli)}</b><small class="${r < 0 ? 'tarde' : ''}">${hm(G.hora + T.rel)} · ${r < 0 ? '−' : ''}${Math.abs(Math.round(r))} min</small></div><button id="tr" ${!T.vis.int ? 'disabled' : ''}>Comando</button><button id="tw">+5 min</button><button id="tm" aria-label="Menu"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>`; $('tm').onclick = menu;
   $('tc').onclick = chamado; $('tr').onclick = comando; $('tw').onclick = () => { gastar(5); toast('Passaram 5 minutos.', 1200); gravar(); };
   const vs = { sala: 'Sala', interior: 'Interior', exterior: 'Exterior', maquina: 'Máquina', quadro: 'Quadro' };
   $('abas').innerHTML = Object.entries(vs).map(([k, n]) => `<button data-v="${k}" class="${C.vista === k ? 'on' : ''}">${n}</button>`).join(''); $('abas').querySelectorAll('button').forEach(b => b.onclick = () => irA(b.dataset.v));
