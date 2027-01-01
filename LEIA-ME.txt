@@ -1,0 +1,15 @@
+HVAC SIMULATOR — ficheiros
+index.html   página e estilos
+jogo.js      carreira, chamados, ferramentas, circuito, instalação, resultados
+oficios.js   trabalhos manuais (porcas, nível, furo, dreno, ligação elétrica)
+sim.js       motor: refrigerantes, circuito frigorífico, avarias, leituras
+dados.js     textos, preços, peças, ferramentas, dicas, clientes
+cena.js      cena 3D modelada por código (three.js 0.170)
+som.js       sons gerados pelo navegador
+ferramentas/robos.js  técnico automático: "node ferramentas/robos.js" testa todas as avarias
+ferramentas/sonda.js  mostra as leituras de cada avaria
+
+Para juntar uma avaria: acrescentar em AVARIAS (sim.js), dizer o efeito em eletrico()/regime(),
+a peça em PECAS ou SERV e as três dicas em DICAS (dados.js). Depois correr os robôs.
+A carreira grava-se no navegador (chave hvac-sim-v1) e na base de dados do artefacto (data/users/<id>/carreira).
+Manter a chave e os nomes dos campos para não perder carreiras antigas.
